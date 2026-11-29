@@ -1,3 +1,0 @@
-# Shell scripts run under bash on every CI runner, including Windows, where a
-# CRLF checkout would break them. Keep them LF everywhere.
-*.sh text eol=lf

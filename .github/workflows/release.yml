@@ -139,12 +139,6 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.tag }}
 
-      # The tag is the source of truth for the shipped version, so the
-      # installer, the About dialog and the updater all agree with it.
-      - name: Stamp version from tag
-        shell: bash
-        run: bash .github/scripts/bump-version.sh "${{ needs.prepare.outputs.version }}"
-
       - uses: pnpm/action-setup@v6
         with:
           version: 10
@@ -153,6 +147,11 @@ jobs:
         with:
           node-version: 20
           cache: pnpm
+
+      # The tag is the source of truth for the shipped version, so the
+      # installer, the About dialog and the updater all agree with it.
+      - name: Stamp version from tag
+        run: node .github/scripts/bump-version.mjs "${{ needs.prepare.outputs.version }}"
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
