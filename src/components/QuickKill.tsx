@@ -28,8 +28,8 @@ export interface QuickKillHandle {
  * what has it?" arrives before you decide to act. Type, read, press Enter:
  * three interactions, as §52 asks for.
  *
- * It is drawn as a prompt: `:port`, a block cursor, and the answer printed on
- * the line below like command output.
+ * The number is the hero, set large in Geist Mono with a thick editor caret;
+ * the answer sits on the line below it.
  */
 export const QuickKill = forwardRef<QuickKillHandle>(function QuickKill(_props, ref) {
   const [value, setValue] = useState("");
@@ -139,37 +139,28 @@ export const QuickKill = forwardRef<QuickKillHandle>(function QuickKill(_props, 
 
   return (
     <section
-      className={cn(
-        "rounded-md border bg-panel transition-colors duration-200",
-        occupied ? "border-[var(--occupied)]" : "border-hairline",
-      )}
+      className="rounded-xl border border-hairline bg-panel"
       aria-labelledby="quick-kill-heading"
     >
-      <div className="flex items-center justify-between gap-4 border-b border-hairline px-5 py-2 text-[12px] text-ink-muted">
-        <h2 id="quick-kill-heading">free a port</h2>
-        <p className="flex items-center gap-3" aria-hidden>
-          <KeyHint keys="⏎" label="kill" />
-          {allowForceKill && <KeyHint keys="⇧⏎" label="force" />}
-          <KeyHint keys="esc" label="clear" />
+      <div className="flex items-center justify-between gap-4 px-6 pt-5 text-[12.5px] text-ink-muted">
+        <h2 id="quick-kill-heading" className="font-medium">
+          Free a port
+        </h2>
+        <p className="flex items-center gap-4" aria-hidden>
+          <KeyHint keys="Enter" label="Kill" />
+          {allowForceKill && <KeyHint keys="Shift Enter" label="Force" />}
+          <KeyHint keys="Esc" label="Clear" />
         </p>
       </div>
 
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 px-5 pt-4 pb-5">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 px-6 pt-2 pb-6">
         <div className="min-w-0 flex-1">
           {/* The number is the hero: everything else on this screen stays quiet. */}
           <div
             className="flex cursor-text items-baseline gap-3"
             onClick={() => inputRef.current?.focus()}
           >
-            <span
-              className={cn(
-                "flex items-baseline font-mono text-[64px] leading-[1.1] font-semibold",
-                occupied ? "text-[var(--occupied)]" : "text-ink",
-              )}
-            >
-              <span aria-hidden className="text-ink-muted/60">
-                :
-              </span>
+            <span className="flex items-baseline font-mono text-[60px] leading-[1.1] font-semibold tracking-[-0.04em] text-ink">
               <span className="relative inline-block">
                 <input
                   ref={inputRef}
@@ -200,7 +191,7 @@ export const QuickKill = forwardRef<QuickKillHandle>(function QuickKill(_props, 
                     }
                   }}
                   style={{ width: `calc(${cells}ch + 6px)`, caretColor: "transparent" }}
-                  className="bg-transparent p-0 font-semibold outline-none placeholder:text-ink-muted/30 focus-visible:outline-none"
+                  className="bg-transparent p-0 font-semibold outline-none placeholder:text-ink-muted/35 focus-visible:outline-none"
                 />
                 {showCaret && (
                   // Keyed on the value and position so the blink restarts on
@@ -208,7 +199,7 @@ export const QuickKill = forwardRef<QuickKillHandle>(function QuickKill(_props, 
                   <span
                     key={`${value}:${caret}`}
                     aria-hidden
-                    className="animate-caret pointer-events-none absolute top-[0.14em] h-[0.9em] w-[3px] -translate-x-px rounded-full bg-[var(--focus)]"
+                    className="animate-caret pointer-events-none absolute top-[0.14em] h-[0.9em] w-[3px] -translate-x-px rounded-full bg-ink"
                     style={{ left: `${caret}ch` }}
                   />
                 )}
@@ -225,7 +216,7 @@ export const QuickKill = forwardRef<QuickKillHandle>(function QuickKill(_props, 
                 aria-pressed={isFavorite}
                 aria-label={isFavorite ? "Remove from favourites" : "Save to favourites"}
                 title={isFavorite ? "Remove from favourites" : "Save to favourites"}
-                className="self-center rounded-sm p-1.5 text-ink-muted hover:bg-raised hover:text-ink"
+                className="self-center rounded-md p-1.5 text-ink-muted transition-colors hover:bg-raised hover:text-ink"
               >
                 <Star
                   aria-hidden
@@ -238,7 +229,7 @@ export const QuickKill = forwardRef<QuickKillHandle>(function QuickKill(_props, 
           <p
             id="quick-kill-status"
             aria-live="polite"
-            className="mt-1 flex min-h-[22px] flex-wrap items-baseline gap-x-3 text-[13.5px]"
+            className="mt-1 flex min-h-[22px] flex-wrap items-baseline gap-x-2.5 text-[13.5px]"
           >
             <StatusLine
               value={value}
@@ -273,7 +264,7 @@ export const QuickKill = forwardRef<QuickKillHandle>(function QuickKill(_props, 
 function KeyHint({ keys, label }: { keys: string; label: string }) {
   return (
     <span className="flex items-center gap-1.5">
-      <kbd className="rounded-sm border border-hairline bg-raised px-1 font-mono text-[11px] leading-[16px] text-ink-soft">
+      <kbd className="rounded border border-hairline px-1.5 font-sans text-[11px] leading-[17px] text-ink-soft">
         {keys}
       </kbd>
       {label}
@@ -281,7 +272,7 @@ function KeyHint({ keys, label }: { keys: string; label: string }) {
   );
 }
 
-/** The line under the prompt, written like the output of the command above it. */
+/** The line under the number: what, if anything, is holding it. */
 function StatusLine({
   value,
   tooLong,
@@ -296,20 +287,20 @@ function StatusLine({
   status: PortStatus | null;
 }) {
   if (tooLong) {
-    return <span className="text-[var(--danger)]">ports run from 1 to 65535</span>;
+    return <span className="text-[var(--danger)]">Ports run from 1 to 65535.</span>;
   }
   if (!value) {
-    return <span className="text-ink-muted">type a port to see what is holding it</span>;
+    return <span className="text-ink-muted">Type a port to see what is holding it.</span>;
   }
   if ((checking && !status) || !status || status.port !== port) {
-    return <span className="text-ink-muted">checking :{port}…</span>;
+    return <span className="text-ink-muted">Checking {port}…</span>;
   }
   if (status.available) {
     return (
       <>
         <Dot className="bg-[var(--free)]" />
-        <span className="text-[var(--free)]">free</span>
-        <span className="text-ink-muted">nothing is using :{port}</span>
+        <span className="font-medium text-[var(--free)]">Free</span>
+        <span className="text-ink-muted">Nothing is using port {port}.</span>
       </>
     );
   }
@@ -321,10 +312,10 @@ function StatusLine({
   return (
     <>
       <Dot className="bg-[var(--occupied)]" />
-      <span className="text-[var(--occupied)]">in use</span>
-      <span className="font-mono font-semibold text-ink">{holder.processName}</span>
+      <span className="text-ink-muted">In use by</span>
+      <span className="font-medium text-ink">{holder.processName}</span>
       {!holder.ownerUnknown && (
-        <span className="font-mono text-ink-muted">pid {holder.pid}</span>
+        <span className="font-mono text-[12.5px] text-ink-muted">PID {holder.pid}</span>
       )}
       {project && (
         <span className="text-ink-soft">
@@ -335,7 +326,7 @@ function StatusLine({
       )}
       {extra > 0 && (
         <span className="text-ink-muted">
-          +{extra} more {extra === 1 ? "process" : "processes"}
+          and {extra} more {extra === 1 ? "process" : "processes"}
         </span>
       )}
     </>

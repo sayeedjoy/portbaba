@@ -39,7 +39,7 @@ export function Processes() {
   return (
     <div className="mx-auto max-w-5xl px-6 py-6">
       <PageHeader
-        title="processes"
+        title="Processes"
         description={`${pluralise(groups.length, "process", "processes")} holding a port`}
       >
         <SearchBar
@@ -51,7 +51,7 @@ export function Processes() {
       </PageHeader>
 
       {bulkName && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[var(--danger)]/30 bg-panel px-4 py-2.5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-hairline bg-panel px-4 py-2.5">
           <p className="text-ink-soft">
             {pluralise(filtered.length, `${bulkName} process`, `${bulkName} processes`)} are
             holding{" "}
@@ -96,12 +96,14 @@ export function Processes() {
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <h2 className="truncate font-mono text-[14px] font-semibold">{group.name}</h2>
+                      <h2 className="truncate text-[14px] font-medium">{group.name}</h2>
                       {group.protected && <ProtectedTag />}
                     </div>
 
-                    <p className="mt-0.5 flex gap-3 font-mono text-[12px] text-ink-muted">
-                      <span>pid {group.pid}</span>
+                    <p className="mt-0.5 flex gap-3 text-[12.5px] text-ink-muted">
+                      <span>
+                        PID <span className="font-mono">{group.pid}</span>
+                      </span>
                       {group.user && <span>{group.user}</span>}
                     </p>
 
@@ -120,7 +122,6 @@ export function Processes() {
                         className="selectable mt-1.5 truncate font-mono text-[12px] text-ink-muted"
                         title={group.command}
                       >
-                        <span aria-hidden className="text-ink-soft">$ </span>
                         {truncateStart(group.command, 96)}
                       </p>
                     )}
@@ -136,12 +137,12 @@ export function Processes() {
                         variant="ghost"
                         onClick={() => killSelection(group.ports, true)}
                       >
-                        Force
+                        Force kill
                       </Button>
                     )}
                     <Button
                       size="sm"
-                      variant="outline"
+                      variant="destructive-outline"
                       onClick={() => killSelection(group.ports, false)}
                     >
                       Kill
@@ -149,15 +150,15 @@ export function Processes() {
                   </div>
                 </div>
 
-                <ul className="mt-2.5 flex flex-wrap gap-1.5 font-mono">
+                <ul className="mt-3 flex flex-wrap gap-1.5 font-mono">
                   {bindings(group.ports).map(({ key, port, protocol, addresses }) => (
                     <li
                       key={key}
-                      className="rounded-sm border border-hairline bg-raised px-1.5 py-0.5 text-[12.5px]"
+                      className="rounded-md bg-raised px-2 py-0.5 text-[12px]"
                       title={`${protocol} on ${addresses.join(", ")}`}
                     >
-                      <span className="font-semibold">{port}</span>
-                      <span className="text-ink-muted">/{protocol.toLowerCase()}</span>
+                      <span className="font-medium">{port}</span>
+                      <span className="text-ink-muted"> {protocol}</span>
                     </li>
                   ))}
                 </ul>

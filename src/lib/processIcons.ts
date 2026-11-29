@@ -225,11 +225,23 @@ function prepare(svg: string, prefix: string): string {
     .replace(/(url\(#|href="#)([^)"]+)/g, `$1pi-${prefix}-$2`);
 }
 
-/** Near-black and near-white brand colours fall back to the text colour. */
+/**
+ * A brand colour is kept only if it stands out from both themes' surfaces
+ * (white and the dark panel, #111). Anything else — Django's near-black green,
+ * say — falls back to the text colour so it never vanishes in one theme.
+ */
 function isLegible(hex: string): boolean {
   const n = parseInt(hex, 16);
   if (Number.isNaN(n)) return false;
-  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  const luma = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-  return luma > 0.12 && luma < 0.9;
+  const channel = (v: number) => {
+    const c = v / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const lum =
+    0.2126 * channel((n >> 16) & 255) +
+    0.7152 * channel((n >> 8) & 255) +
+    0.0722 * channel(n & 255);
+  const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  const darkPanel = 0.0056; // #111111
+  return contrast(lum, 1) >= 2 && contrast(lum, darkPanel) >= 2;
 }

@@ -39,7 +39,7 @@ export function ProcessDetails() {
       <DialogContent className="max-w-xl gap-0 p-0">
         <DialogHeader className="flex-row items-start justify-between gap-4 space-y-0 px-6 py-5">
           <div className="min-w-0">
-            <DialogTitle className="truncate font-mono text-[16px]">
+            <DialogTitle className="truncate text-[16px]">
               {loading ? "Loading…" : (process?.name ?? `PID ${pid}`)}
             </DialogTitle>
             <DialogDescription className="mt-0.5">
@@ -171,7 +171,7 @@ export function ProcessDetails() {
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[88px_1fr] items-baseline gap-4 py-2.5">
-      <dt className="font-mono text-[12px] text-ink-muted">{label}</dt>
+      <dt className="text-[12.5px] text-ink-muted">{label}</dt>
       <dd className="selectable min-w-0 font-mono text-[12.5px]">{children}</dd>
     </div>
   );

@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
+import { Check } from "lucide-react";
 
 import { Empty, PageHeader, Panel } from "@/components/AppShell";
 import { PortTable } from "@/components/PortTable";
@@ -47,7 +48,7 @@ export const Ports = forwardRef<SearchHandle>(function Ports(_props, ref) {
   return (
     <div className="mx-auto max-w-6xl px-6 py-6">
       <PageHeader
-        title="ports"
+        title="Ports"
         description={
           settings.devOnly
             ? `${pluralise(servers, "dev server")} using ports`
@@ -61,25 +62,22 @@ export const Ports = forwardRef<SearchHandle>(function Ports(_props, ref) {
         <FilterChip
           active={settings.devOnly}
           onClick={() => void updateSettings({ devOnly: !settings.devOnly })}
-          label="Dev only"
         >
-          --dev-only
+          Dev only
         </FilterChip>
         <FilterChip
           active={settings.showUdp}
           onClick={() => void updateSettings({ showUdp: !settings.showUdp })}
-          label="UDP"
         >
-          --udp
+          UDP
         </FilterChip>
         <FilterChip
           active={settings.showEstablished}
-          label="Established connections"
           onClick={() =>
             void updateSettings({ showEstablished: !settings.showEstablished })
           }
         >
-          --established
+          Established
         </FilterChip>
 
         {/* Say what the filter is hiding, so a short list never reads as "that's everything". */}
@@ -150,17 +148,14 @@ export const Ports = forwardRef<SearchHandle>(function Ports(_props, ref) {
   );
 });
 
-/** A scan filter, written as the command-line flag it amounts to. */
+/** A scan filter: a pill that is filled while it is on. */
 function FilterChip({
   active,
   onClick,
-  label,
   children,
 }: {
   active: boolean;
   onClick: () => void;
-  /** The plain name, for assistive tech; the visible text is the flag. */
-  label: string;
   children: React.ReactNode;
 }) {
   return (
@@ -168,21 +163,14 @@ function FilterChip({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      aria-label={label}
       className={cn(
-        "flex h-7 items-center gap-2 rounded-sm border px-2.5 font-mono text-[12px]",
+        "flex h-7 items-center gap-1.5 rounded-full border px-3 text-[12.5px] transition-colors",
         active
-          ? "border-ink/70 bg-panel text-ink"
-          : "border-hairline bg-transparent text-ink-muted hover:border-hairline-strong hover:text-ink",
+          ? "border-hairline-strong bg-panel text-ink"
+          : "border-hairline text-ink-muted hover:border-hairline-strong hover:text-ink",
       )}
     >
-      <span
-        aria-hidden
-        className={cn(
-          "size-2 rounded-[1px] border",
-          active ? "border-ink bg-ink" : "border-ink-muted",
-        )}
-      />
+      {active && <Check aria-hidden className="-ml-0.5 size-3.5" />}
       {children}
     </button>
   );
@@ -254,16 +242,16 @@ function RangeResults({
                 key={result.port}
                 className={
                   result.available
-                    ? "rounded-sm border border-hairline px-2.5 py-2"
-                    : "rounded-sm border border-[var(--occupied)]/45 bg-[var(--occupied-wash)] px-2.5 py-2"
+                    ? "rounded-md border border-hairline px-2.5 py-2"
+                    : "rounded-md border border-hairline-strong bg-panel px-2.5 py-2"
                 }
               >
                 <div className="flex items-baseline justify-between gap-2">
                   <span
                     className={
                       result.available
-                        ? "font-mono font-semibold text-ink-muted"
-                        : "font-mono font-semibold text-[var(--occupied)]"
+                        ? "font-mono font-medium text-ink-muted"
+                        : "font-mono font-semibold text-ink"
                     }
                   >
                     {result.port}
@@ -272,7 +260,8 @@ function RangeResults({
                     <button
                       type="button"
                       onClick={() => killPort(result.port)}
-                      className="text-[12px] text-[var(--danger)] hover:underline"
+                      aria-label={`Kill whatever holds port ${result.port}`}
+                      className="text-[12px] text-ink-soft hover:text-[var(--danger)] hover:underline"
                     >
                       Kill
                     </button>
@@ -282,7 +271,7 @@ function RangeResults({
                   <button
                     type="button"
                     onClick={() => openDetails(holder.pid)}
-                    className="mt-0.5 block w-full truncate text-left font-mono text-[12px] text-ink-soft hover:text-ink"
+                    className="mt-0.5 block w-full truncate text-left text-[12.5px] text-ink-soft hover:text-ink"
                   >
                     {holder.processName}
                   </button>

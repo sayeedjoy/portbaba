@@ -4,7 +4,7 @@ import { cn } from "cn"
 import { Slot } from "radix-ui"
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-[13px] font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-[13px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -13,9 +13,14 @@ const buttonVariants = cva(
         // dim-red. Faded red still reads as "armed", which is the wrong signal
         // when there is nothing to kill.
         destructive:
-          "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40 disabled:bg-raised disabled:text-ink-muted disabled:opacity-100 dark:disabled:bg-raised",
+          "bg-destructive text-white hover:bg-danger-solid-hover focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 disabled:bg-raised disabled:text-ink-muted disabled:opacity-100",
+        // Local addition: the per-row Kill. Always red, so the destructive
+        // action reads as one at a glance; a soft wash and tinted border keep
+        // a long list lighter than solid buttons, and it fills on hover.
+        "destructive-outline":
+          "border border-[var(--danger)]/40 bg-[var(--danger-wash)] text-[var(--danger)] hover:border-transparent hover:bg-destructive hover:text-white",
         outline:
-          "border bg-panel hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "border border-hairline-strong bg-panel hover:bg-accent hover:text-accent-foreground",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost:

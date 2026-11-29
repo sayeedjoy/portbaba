@@ -48,7 +48,7 @@ export const SearchBar = forwardRef<SearchHandle, SearchBarProps>(function Searc
         aria-label={placeholder}
         spellCheck={false}
         autoComplete="off"
-        className="bg-raised pr-8 pl-9"
+        className="bg-panel pr-8 pl-9 dark:bg-panel"
       />
       {value && (
         <button

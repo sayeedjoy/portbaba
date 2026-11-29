@@ -3,27 +3,23 @@ import { cn } from "@/lib/utils";
 import type { PortState } from "@/types/system";
 
 /**
- * FR-013 — the five states, each with its own colour, written the short way
- * netstat writes them. Occupied states are the loud ones because they are the
- * ones that need action; "free" is deliberately quiet.
+ * FR-013 — the five states. The dot carries the colour and the word carries
+ * the meaning, so a table of forty listening servers reads as calm rather than
+ * forty orange labels, and nothing depends on colour alone.
  */
 const STATES: Record<PortState, { label: string; tone: string; dot: string }> = {
-  available: { label: "free", tone: "text-[var(--free)]", dot: "bg-[var(--free)]" },
-  listening: {
-    label: "listen",
-    tone: "text-[var(--occupied)]",
-    dot: "bg-[var(--occupied)]",
-  },
-  established: { label: "estab", tone: "text-ink-soft", dot: "bg-ink-muted" },
-  occupied: { label: "in use", tone: "text-[var(--occupied)]", dot: "bg-[var(--occupied)]" },
-  unknown: { label: "no owner", tone: "text-ink-muted", dot: "border border-ink-muted" },
+  available: { label: "Free", tone: "text-[var(--free)]", dot: "bg-[var(--free)]" },
+  listening: { label: "Listening", tone: "text-ink-soft", dot: "bg-[var(--occupied)]" },
+  established: { label: "Established", tone: "text-ink-soft", dot: "bg-ink-muted" },
+  occupied: { label: "In use", tone: "text-ink-soft", dot: "bg-[var(--occupied)]" },
+  unknown: { label: "No owner", tone: "text-ink-muted", dot: "border border-ink-muted" },
 };
 
 export function StateTag({ state, className }: { state: PortState; className?: string }) {
   const { label, tone, dot } = STATES[state];
   return (
     <span
-      className={cn("inline-flex items-center gap-1.5 font-mono text-[12px] whitespace-nowrap", tone, className)}
+      className={cn("inline-flex items-center gap-1.5 text-[12.5px] whitespace-nowrap", tone, className)}
     >
       <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", dot)} />
       {label}
@@ -38,11 +34,11 @@ export function ProtectedTag({ className }: { className?: string }) {
       <TooltipTrigger asChild>
         <span
           className={cn(
-            "inline-flex h-[18px] cursor-default items-center rounded-sm border border-[var(--protected)]/40 bg-[var(--protected-wash)] px-1.5 font-mono text-[11px] text-[var(--protected)]",
+            "inline-flex h-[18px] cursor-default items-center rounded-full bg-[var(--protected-wash)] px-2 text-[11px] font-medium text-[var(--protected)]",
             className,
           )}
         >
-          system
+          System
         </span>
       </TooltipTrigger>
       <TooltipContent className="max-w-64 text-[12.5px]">

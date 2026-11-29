@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Clock,
-  Command,
   Gauge,
   Info,
   Moon,
@@ -9,6 +8,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   RefreshCw,
+  Search,
   Settings as SettingsIcon,
   Star,
   Sun,
@@ -23,21 +23,24 @@ import { useSettings } from "@/stores/settingsStore";
 import { ROUTES, useUi, type Route } from "@/stores/uiStore";
 
 const NAV: Record<Route, { label: string; icon: typeof Gauge }> = {
-  dashboard: { label: "dashboard", icon: Gauge },
-  ports: { label: "ports", icon: Network },
-  processes: { label: "processes", icon: Terminal },
-  favorites: { label: "favourites", icon: Star },
-  history: { label: "history", icon: Clock },
-  settings: { label: "settings", icon: SettingsIcon },
+  dashboard: { label: "Dashboard", icon: Gauge },
+  ports: { label: "Ports", icon: Network },
+  processes: { label: "Processes", icon: Terminal },
+  favorites: { label: "Favourites", icon: Star },
+  history: { label: "History", icon: Clock },
+  settings: { label: "Settings", icon: SettingsIcon },
 };
 
 const navButton =
-  "relative flex h-8 w-full items-center gap-2.5 rounded-sm text-left text-ink-soft hover:bg-raised hover:text-ink";
+  "flex h-8 w-full items-center gap-2.5 rounded-md text-left text-ink-soft transition-colors hover:bg-raised hover:text-ink";
+
+const iconButton =
+  "flex size-8 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-raised hover:text-ink";
 
 /**
- * §32 — the app's frame, laid out like an editor: sections down the side, the
- * page in the middle, and a status bar along the bottom that answers "is this
- * current?" without taking a line of the page for it.
+ * §32 — the app's frame: sections down the side, the page in the middle, and
+ * a quiet status bar along the bottom that answers "is this current?" without
+ * taking a line of the page for it.
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const route = useUi((s) => s.route);
@@ -45,10 +48,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const setPaletteOpen = useUi((s) => s.setPaletteOpen);
   const setAboutOpen = useUi((s) => s.setAboutOpen);
   const updateSettings = useSettings((s) => s.update);
-  const version = useSettings((s) => s.system?.appVersion);
   const resolvedTheme = useResolvedTheme();
   const collapsed = useUi((s) => s.sidebarCollapsed);
   const toggleSidebar = useUi((s) => s.toggleSidebar);
+  const nextTheme = resolvedTheme === "dark" ? "light" : "dark";
 
   return (
     <div className="flex h-full flex-col">
@@ -56,27 +59,48 @@ export function AppShell({ children }: { children: ReactNode }) {
         <nav
           aria-label="Sections"
           className={cn(
-            "flex shrink-0 flex-col overflow-hidden border-r border-hairline bg-panel transition-[width] duration-200",
-            collapsed ? "w-[52px]" : "w-[196px]",
+            "flex shrink-0 flex-col overflow-hidden border-r border-hairline bg-ground transition-[width] duration-200 ease-out",
+            collapsed ? "w-[56px]" : "w-[212px]",
           )}
         >
-          <div className={cn("flex h-14 items-center gap-2.5", collapsed ? "px-3" : "px-4")}>
-            <img src={appIcon} alt="" className="size-7 shrink-0" draggable={false} />
+          <div
+            className={cn("flex h-14 items-center gap-2.5", collapsed ? "justify-center" : "px-4")}
+          >
+            <img src={appIcon} alt="" className="size-6 shrink-0" draggable={false} />
             {!collapsed && (
-              <div className="min-w-0 leading-tight">
-                <p className="truncate font-mono font-semibold">portbaba</p>
-                {version && (
-                  <p className="truncate font-mono text-[11.5px] text-ink-muted">v{version}</p>
-                )}
-              </div>
+              <p className="truncate text-[14px] font-semibold tracking-[-0.01em]">Port Baba</p>
             )}
           </div>
 
-          <ul className="flex-1 px-2 pt-1">
+          <div className="px-3 pb-3">
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              aria-label={collapsed ? "Search and commands" : undefined}
+              title={`Search and commands (${shortcutLabel("Mod+K")})`}
+              className={cn(
+                "flex h-8 w-full items-center gap-2 rounded-md text-ink-muted transition-colors hover:text-ink",
+                collapsed
+                  ? "justify-center hover:bg-raised"
+                  : "border border-hairline bg-panel px-2.5 hover:border-hairline-strong",
+              )}
+            >
+              <Search aria-hidden className="size-3.5 shrink-0" />
+              {!collapsed && (
+                <>
+                  <span className="truncate">Search</span>
+                  <kbd className="ml-auto font-sans text-[11px] text-ink-muted">
+                    {shortcutLabel("Mod+K")}
+                  </kbd>
+                </>
+              )}
+            </button>
+          </div>
+
+          <ul className="flex flex-1 flex-col gap-px px-3">
             {ROUTES.map((target, index) => {
               const { label, icon: Icon } = NAV[target];
               const active = route === target;
-              const keys = shortcutLabel(`Mod+${index + 1}`);
               return (
                 <li key={target}>
                   <button
@@ -84,100 +108,70 @@ export function AppShell({ children }: { children: ReactNode }) {
                     onClick={() => navigate(target)}
                     aria-current={active ? "page" : undefined}
                     aria-label={collapsed ? label : undefined}
-                    title={collapsed ? `${label} (${keys})` : undefined}
+                    title={`${label} (${shortcutLabel(`Mod+${index + 1}`)})`}
                     className={cn(
                       navButton,
-                      "mb-px",
                       collapsed ? "justify-center" : "px-2.5",
-                      active &&
-                        "bg-raised font-medium text-ink shadow-[inset_2px_0_0_var(--ink)]",
+                      active && "bg-raised font-medium text-ink",
                     )}
                   >
-                    <Icon aria-hidden className="h-4 w-4 shrink-0" />
-                    {!collapsed && (
-                      <>
-                        <span className="truncate">{label}</span>
-                        <kbd className="ml-auto font-mono text-[11px] font-normal text-ink-muted">
-                          {keys}
-                        </kbd>
-                      </>
-                    )}
+                    <Icon
+                      aria-hidden
+                      className={cn("size-4 shrink-0", active ? "text-ink" : "text-ink-muted")}
+                    />
+                    {!collapsed && <span className="truncate">{label}</span>}
                   </button>
                 </li>
               );
             })}
           </ul>
 
-          <div className="border-t border-hairline p-2">
+          <div
+            className={cn(
+              "flex gap-1 border-t border-hairline p-3",
+              collapsed ? "flex-col items-center" : "items-center",
+            )}
+          >
             <button
               type="button"
-              onClick={() => setPaletteOpen(true)}
-              aria-label={collapsed ? "Commands" : undefined}
-              title={collapsed ? `Commands (${shortcutLabel("Mod+K")})` : undefined}
-              className={cn(navButton, "mb-px", collapsed ? "justify-center" : "px-2.5")}
-            >
-              <Command aria-hidden className="h-4 w-4 shrink-0" />
-              {!collapsed && (
-                <>
-                  commands
-                  <kbd className="ml-auto font-mono text-[11px] text-ink-muted">
-                    {shortcutLabel("Mod+K")}
-                  </kbd>
-                </>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                void updateSettings({ theme: resolvedTheme === "dark" ? "light" : "dark" })
-              }
-              aria-label={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} theme`}
-              title={collapsed ? (resolvedTheme === "dark" ? "Light theme" : "Dark theme") : undefined}
-              className={cn(navButton, "mb-px", collapsed ? "justify-center" : "px-2.5")}
+              onClick={() => void updateSettings({ theme: nextTheme })}
+              aria-label={`Switch to ${nextTheme} theme`}
+              title={`Switch to ${nextTheme} theme`}
+              className={iconButton}
             >
               {resolvedTheme === "dark" ? (
-                <Sun aria-hidden className="h-4 w-4 shrink-0" />
+                <Sun aria-hidden className="size-4" />
               ) : (
-                <Moon aria-hidden className="h-4 w-4 shrink-0" />
+                <Moon aria-hidden className="size-4" />
               )}
-              {!collapsed && (resolvedTheme === "dark" ? "light theme" : "dark theme")}
             </button>
             <button
               type="button"
               onClick={() => setAboutOpen(true)}
-              aria-label={collapsed ? "About" : undefined}
-              title={collapsed ? "About" : undefined}
-              className={cn(navButton, "mb-px", collapsed ? "justify-center" : "px-2.5")}
+              aria-label="About Port Baba"
+              title="About Port Baba"
+              className={iconButton}
             >
-              <Info aria-hidden className="h-4 w-4 shrink-0" />
-              {!collapsed && "about"}
+              <Info aria-hidden className="size-4" />
             </button>
             <button
               type="button"
               onClick={toggleSidebar}
               aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
               aria-expanded={!collapsed}
-              title={collapsed ? `Expand sidebar (${shortcutLabel("Mod+B")})` : undefined}
-              className={cn(navButton, collapsed ? "justify-center" : "px-2.5")}
+              title={`${collapsed ? "Expand" : "Collapse"} sidebar (${shortcutLabel("Mod+B")})`}
+              className={cn(iconButton, !collapsed && "ml-auto")}
             >
               {collapsed ? (
-                <PanelLeftOpen aria-hidden className="h-4 w-4 shrink-0" />
+                <PanelLeftOpen aria-hidden className="size-4" />
               ) : (
-                <PanelLeftClose aria-hidden className="h-4 w-4 shrink-0" />
-              )}
-              {!collapsed && (
-                <>
-                  collapse
-                  <kbd className="ml-auto font-mono text-[11px] text-ink-muted">
-                    {shortcutLabel("Mod+B")}
-                  </kbd>
-                </>
+                <PanelLeftClose aria-hidden className="size-4" />
               )}
             </button>
           </div>
         </nav>
 
-        <main className="min-w-0 flex-1 overflow-y-auto">{children}</main>
+        <main className="min-w-0 flex-1 overflow-y-auto bg-ground">{children}</main>
       </div>
 
       <StatusBar />
@@ -208,9 +202,9 @@ function StatusBar() {
   const scan = error
     ? error
     : refreshing && !lastScan
-      ? "scanning…"
+      ? "Scanning…"
       : lastScan
-        ? `scanned ${new Date(lastScan).toLocaleTimeString(undefined, {
+        ? `Scanned ${new Date(lastScan).toLocaleTimeString(undefined, {
             hour: "2-digit",
             minute: "2-digit",
             second: "2-digit",
@@ -219,7 +213,7 @@ function StatusBar() {
         : "";
 
   return (
-    <footer className="flex h-6 shrink-0 items-stretch border-t border-hairline bg-panel font-mono text-[11.5px] text-ink-soft">
+    <footer className="flex h-7 shrink-0 items-stretch border-t border-hairline bg-ground px-1.5 text-[12px] text-ink-muted">
       <StatusItem
         onClick={() => void refresh({ manual: true })}
         title={`Rescan (${shortcutLabel("Mod+R")})`}
@@ -239,10 +233,10 @@ function StatusBar() {
       </StatusItem>
 
       <StatusItem>
-        <span className="text-ink">{listening}</span> listening
+        <span className="text-ink-soft">{listening}</span> listening
       </StatusItem>
       <StatusItem>
-        <span className="text-ink">{ports.length}</span> sockets
+        <span className="text-ink-soft">{ports.length}</span> sockets
       </StatusItem>
 
       <div className="ml-auto flex items-stretch">
@@ -251,17 +245,17 @@ function StatusBar() {
           title="Toggle Dev only"
           pressed={settings.devOnly}
         >
-          {settings.devOnly ? "dev only" : "all sockets"}
+          {settings.devOnly ? "Dev only" : "All sockets"}
         </StatusItem>
         <StatusItem
           onClick={() => void update({ showUdp: !settings.showUdp })}
           title="Toggle UDP"
           pressed={settings.showUdp}
         >
-          {settings.showUdp ? "tcp+udp" : "tcp"}
+          {settings.showUdp ? "TCP + UDP" : "TCP"}
         </StatusItem>
         <StatusItem title="Change in Settings → Port scanner">
-          {settings.autoRefresh ? `auto ${settings.refreshInterval}s` : "auto off"}
+          {settings.autoRefresh ? `Every ${settings.refreshInterval}s` : "Manual refresh"}
         </StatusItem>
         {system && (
           <StatusItem
@@ -272,7 +266,7 @@ function StatusBar() {
             }
             className={cn(system.elevated && "text-[var(--occupied)]")}
           >
-            {system.elevated ? "elevated" : "user"}
+            {system.elevated ? "Administrator" : "Standard user"}
           </StatusItem>
         )}
       </div>
@@ -293,7 +287,7 @@ function StatusItem({
   pressed?: boolean;
   className?: string;
 }) {
-  const base = cn("flex min-w-0 items-center gap-1.5 px-2.5 whitespace-nowrap", className);
+  const base = cn("flex min-w-0 items-center gap-1.5 px-2 whitespace-nowrap", className);
   if (!onClick) {
     return (
       <span title={title} className={base}>
@@ -307,7 +301,7 @@ function StatusItem({
       onClick={onClick}
       title={title}
       aria-pressed={pressed}
-      className={cn(base, "hover:bg-raised hover:text-ink")}
+      className={cn(base, "transition-colors hover:text-ink")}
     >
       {children}
     </button>
@@ -351,7 +345,7 @@ function RefreshSpinner({ refreshing }: { refreshing: boolean }) {
 
 /**
  * A page heading plus its controls. Every page uses the same rhythm: the
- * section name, then a one-line summary set as a code comment.
+ * section name, then a one-line summary of what is on it.
  */
 export function PageHeader({
   title,
@@ -363,15 +357,10 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-[18px] leading-tight font-semibold tracking-[-0.01em]">{title}</h1>
-        {description && (
-          <p className="mt-1 font-mono text-[12.5px] text-ink-muted">
-            <span aria-hidden>// </span>
-            {description}
-          </p>
-        )}
+        <h1 className="text-[20px] leading-tight font-semibold tracking-[-0.02em]">{title}</h1>
+        {description && <p className="mt-1 text-[13px] text-ink-muted">{description}</p>}
       </div>
       {children && <div className="flex shrink-0 items-center gap-2">{children}</div>}
     </div>
@@ -387,7 +376,7 @@ export function Panel({
 }) {
   return (
     <section
-      className={cn("overflow-hidden rounded-md border border-hairline bg-panel", className)}
+      className={cn("overflow-hidden rounded-lg border border-hairline bg-panel", className)}
     >
       {children}
     </section>

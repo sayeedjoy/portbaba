@@ -12,7 +12,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { ProcessIcon } from "@/components/app/ProcessIcon";
-import { buttonVariants } from "@/components/ui/button";
 import { cn, pluralise } from "@/lib/utils";
 import { useKill } from "@/hooks/useKill";
 import { useSettings } from "@/stores/settingsStore";
@@ -29,6 +28,7 @@ export function KillDialog() {
   const request = useUi((s) => s.killRequest);
   const dismiss = useUi((s) => s.dismissKill);
   const protectSystem = useSettings((s) => s.settings.protectSystemProcesses);
+  const allowForceKill = useSettings((s) => s.settings.allowForceKill);
   const { execute } = useKill();
   const confirmRef = useRef<HTMLButtonElement>(null);
 
@@ -61,7 +61,7 @@ export function KillDialog() {
         </AlertDialogHeader>
 
         {/* What exactly is about to happen. */}
-        <div className="overflow-hidden rounded-md border">
+        <div className="overflow-hidden rounded-lg border">
           {request.targets.length === 0 ? (
             <p className="px-4 py-3 text-ink-soft">
               Nothing is holding port {request.port} right now. Running this will simply
@@ -77,16 +77,11 @@ export function KillDialog() {
                     target.protected && "bg-[var(--protected-wash)]",
                   )}
                 >
-                  <span className="w-16 shrink-0 font-mono font-semibold">
-                    <span aria-hidden className="font-normal text-ink-muted">
-                      :
-                    </span>
-                    {target.port}
-                  </span>
+                  <span className="w-14 shrink-0 font-mono font-medium">{target.port}</span>
                   <ProcessIcon entry={target} />
-                  <span className="min-w-0 flex-1 truncate font-mono text-[12.5px]">{target.processName}</span>
-                  <span className="shrink-0 font-mono text-[12px] text-ink-muted">
-                    pid {target.pid}
+                  <span className="min-w-0 flex-1 truncate">{target.processName}</span>
+                  <span className="shrink-0 text-[12px] text-ink-muted">
+                    PID <span className="font-mono">{target.pid}</span>
                   </span>
                 </li>
               ))}
@@ -127,7 +122,9 @@ export function KillDialog() {
             body={
               request.force
                 ? "Force kill does not give the process a chance to shut down, so anything it has not written to disk is lost."
-                : "It will be asked to shut down cleanly. Anything it has not written to disk may still be lost."
+                : allowForceKill
+                  ? "It will be asked to shut down cleanly. A server that cannot be asked, or ignores the request, is stopped by force. Anything it has not written to disk may be lost."
+                  : "It will be asked to shut down cleanly. Anything it has not written to disk may still be lost."
             }
           />
         )}
@@ -144,7 +141,10 @@ export function KillDialog() {
           <AlertDialogAction
             ref={confirmRef}
             disabled={blocked}
-            className={cn(buttonVariants({ variant: "destructive" }))}
+            // As a prop, not a class: the action renders through Slot, which
+            // concatenates classes without tailwind-merge, so a className here
+            // would race the default variant's bg-primary.
+            variant="destructive"
             onClick={() => void execute(request)}
           >
             {request.force ? "Force kill" : "Kill"}

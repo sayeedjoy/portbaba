@@ -79,34 +79,33 @@ export const PortRow = memo(function PortRow({
         </TableCell>
       )}
 
-      <TableCell className="pl-4 font-mono text-[14px] font-semibold">
-        <span aria-hidden className="font-normal text-ink-muted">
-          :
-        </span>
-        {port.port}
-      </TableCell>
+      <TableCell className="pl-4 font-mono text-[13.5px] font-medium">{port.port}</TableCell>
 
       <TableCell className="max-w-0">
         <div className="flex min-w-0 items-center gap-2">
           <ProcessIcon entry={port} />
           {/* FR-018 — what it is comes first; the executable is the detail. */}
+          {/* When space runs out the executable gives way first, then the
+              name truncates; neither may spill into the next column. */}
           {owner ? (
             <>
-              <span className="shrink-0 truncate font-medium">{owner}</span>
-              <span className="min-w-0 truncate font-mono text-[12px] text-ink-muted">
+              <span className="min-w-0 shrink truncate font-medium">{owner}</span>
+              <span className="min-w-0 shrink-[1000] truncate font-mono text-[12px] text-ink-muted">
                 {port.processName}
               </span>
             </>
           ) : (
-            <span className="shrink-0 truncate font-mono">{port.processName}</span>
+            <span className="min-w-0 truncate">{port.processName}</span>
           )}
           {port.protected && <ProtectedTag className="shrink-0" />}
         </div>
       </TableCell>
 
-      <TableCell className="font-mono text-ink-soft">{port.pid || "—"}</TableCell>
+      <TableCell className="hidden font-mono text-[12.5px] text-ink-muted min-[1060px]:table-cell">
+        {port.pid || "—"}
+      </TableCell>
       {showProtocol && (
-        <TableCell className="font-mono text-ink-soft">{port.protocol.toLowerCase()}</TableCell>
+        <TableCell className="font-mono text-[12.5px] text-ink-muted">{port.protocol}</TableCell>
       )}
       <TableCell>
         <ReachLabel addresses={addresses} />
@@ -118,13 +117,12 @@ export const PortRow = memo(function PortRow({
       <TableCell className="pr-3">
         {port.pid > 0 ? (
           // Always visible, because an action that only appears on hover is one
-          // most people never find. A soft red wash marks it as destructive;
-          // it only turns solid under the pointer, so forty rows stay calm.
+          // most people never find.
           <div className="flex items-center justify-end gap-0.5">
             <Button
               size="sm"
-              variant="ghost"
-              className="h-7 bg-[var(--danger-wash)] px-2.5 text-[var(--danger)] hover:bg-[var(--danger)] hover:text-white"
+              variant="destructive-outline"
+              className="h-7 px-2.5"
               onClick={() => onKill(port, false)}
               aria-label={`Kill ${port.processName} on port ${port.port}`}
             >
@@ -135,7 +133,7 @@ export const PortRow = memo(function PortRow({
                 <Button
                   size="icon-sm"
                   variant="ghost"
-                  className="size-7"
+                  className="size-7 text-ink-muted"
                   aria-label={`More actions for ${port.processName} on port ${port.port}`}
                 >
                   <MoreHorizontal aria-hidden />
@@ -160,7 +158,7 @@ export const PortRow = memo(function PortRow({
           </div>
         ) : (
           // §49 — the socket is real but its owner is not ours to see.
-          <p className="text-right text-[12px] text-ink-muted">owner hidden</p>
+          <p className="text-right text-[12px] text-ink-muted">Owner hidden</p>
         )}
       </TableCell>
     </TableRow>
@@ -191,7 +189,7 @@ function ReachLabel({ addresses }: { addresses: string[] }) {
     <Tooltip>
       <TooltipTrigger asChild>
         <span className="flex min-w-0 cursor-default items-baseline gap-1.5 font-mono text-[12.5px]">
-          <span className={cn("truncate", exposed ? "text-ink" : "text-ink-soft")}>
+          <span className={cn("truncate", exposed ? "text-ink" : "text-ink-muted")}>
             {shown}
           </span>
           {extra > 0 && <span className="shrink-0 text-ink-muted">+{extra}</span>}

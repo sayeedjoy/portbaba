@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { Command as CommandPrimitive } from "cmdk"
+import { SearchIcon } from "lucide-react"
 import { cn } from "cn"
 
 import {
@@ -66,9 +67,9 @@ function CommandInput({
   return (
     <div
       data-slot="command-input-wrapper"
-      className="flex h-9 items-center gap-2 border-b px-3"
+      className="flex h-11 items-center gap-2.5 border-b px-3.5"
     >
-      <span aria-hidden className="shrink-0 font-mono font-semibold text-ink-muted">&gt;</span>
+      <SearchIcon aria-hidden className="size-4 shrink-0 text-ink-muted" />
       <CommandPrimitive.Input
         data-slot="command-input"
         className={cn(

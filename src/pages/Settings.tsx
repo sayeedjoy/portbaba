@@ -22,9 +22,9 @@ export function Settings() {
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-6">
-      <PageHeader title="settings" description="saved to this machine as you change them" />
+      <PageHeader title="Settings" description="Changes are saved on this machine as you make them." />
 
-      <Group title="general">
+      <Group title="General">
         <Row
           id="launch-at-startup"
           label="Launch at startup"
@@ -60,7 +60,7 @@ export function Settings() {
         </Row>
       </Group>
 
-      <Group title="scanner">
+      <Group title="Scanner">
         <Row
           id="auto-refresh"
           label="Refresh automatically"
@@ -125,7 +125,7 @@ export function Settings() {
         </Row>
       </Group>
 
-      <Group title="safety">
+      <Group title="Safety">
         <Row
           id="confirm-before-kill"
           label="Confirm before terminating"
@@ -140,7 +140,7 @@ export function Settings() {
         <Row
           id="allow-force-kill"
           label="Allow force kill"
-          hint="Offer the immediate stop that skips a clean shutdown."
+          hint="Offer the immediate stop that skips a clean shutdown, and use it when Kill is ignored."
         >
           <Switch
             id="allow-force-kill"
@@ -163,7 +163,7 @@ export function Settings() {
         </Row>
       </Group>
 
-      <Group title="notifications">
+      <Group title="Notifications">
         <Row
           id="notifications"
           label="Show desktop notifications"
@@ -190,7 +190,7 @@ export function Settings() {
         </Row>
       </Group>
 
-      <Group title="appearance">
+      <Group title="Appearance">
         <Row id="theme" label="Theme">
           <Select
             value={settings.theme}
@@ -223,13 +223,9 @@ export function Settings() {
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="mb-5">
-      <h2 className="mb-2 font-mono text-[12.5px] font-semibold">
-        <span aria-hidden className="text-ink-muted">[</span>
-        {title}
-        <span aria-hidden className="text-ink-muted">]</span>
-      </h2>
-      <Panel className="px-4 py-0.5">
+    <section className="mb-7">
+      <h2 className="mb-2 px-1 text-[12.5px] font-medium text-ink-muted">{title}</h2>
+      <Panel className="px-5 py-0.5">
         <div className="divide-y">{children}</div>
       </Panel>
     </section>
@@ -249,7 +245,7 @@ function Row({
   children: ReactNode;
 }) {
   return (
-    <div className="flex items-start justify-between gap-6 py-3">
+    <div className="flex items-start justify-between gap-6 py-3.5">
       <div className="min-w-0">
         <Label htmlFor={id} className="cursor-pointer">
           {label}

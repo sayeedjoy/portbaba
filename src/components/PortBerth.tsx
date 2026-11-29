@@ -1,6 +1,7 @@
 import { Star } from "lucide-react";
 
 import { ProcessIcon } from "@/components/app/ProcessIcon";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { FavoritePort, PortInfo } from "@/types/system";
 
@@ -15,8 +16,8 @@ interface PortBerthProps {
 
 /**
  * FR-012 + FR-013 — a favourite port as an occupancy berth: the number, and
- * whether anything is sitting in it. Occupied berths carry colour because they
- * are the ones you might want to act on; free berths stay quiet.
+ * whether anything is sitting in it. Every berth is the same quiet card; the
+ * status dot and the Kill button are what change when something moves in.
  */
 export function PortBerth({
   favorite,
@@ -31,10 +32,7 @@ export function PortBerth({
   return (
     <div
       className={cn(
-        "group relative flex flex-col justify-between rounded-md border bg-panel p-3 transition-colors duration-150",
-        occupied
-          ? "border-[var(--occupied)]/45 bg-[var(--occupied-wash)]"
-          : "border-hairline",
+        "group relative flex flex-col justify-between rounded-lg border border-hairline bg-panel p-3.5",
         justFreed && "animate-freed",
       )}
     >
@@ -42,14 +40,13 @@ export function PortBerth({
         <div className="min-w-0">
           <p
             className={cn(
-              "font-mono text-[22px] leading-none font-semibold",
-              occupied && "text-[var(--occupied)]",
+              "font-mono text-[20px] leading-none font-semibold tracking-[-0.02em]",
+              !occupied && "text-ink-muted",
             )}
           >
-            <span aria-hidden className="font-normal text-ink-muted">:</span>
             {favorite.port}
           </p>
-          <p className="mt-1.5 truncate text-[12.5px] text-ink-soft">{favorite.label}</p>
+          <p className="mt-1.5 truncate text-[12.5px] text-ink-muted">{favorite.label}</p>
         </div>
 
         {onRemove && (
@@ -71,23 +68,25 @@ export function PortBerth({
             <button
               type="button"
               onClick={() => onInspect(holder.pid)}
-              className="min-w-0 flex-1 truncate rounded-sm px-1 py-0.5 text-left font-mono text-[12px] text-ink hover:bg-panel/60"
+              className="min-w-0 flex-1 truncate rounded-sm px-1 py-0.5 text-left text-[12.5px] text-ink-soft hover:text-ink"
               title={`${holder.processName} — PID ${holder.pid}`}
             >
               {holder.processName}
             </button>
-            <button
-              type="button"
+            <Button
+              size="xs"
+              variant="destructive-outline"
               onClick={() => onFree(favorite.port)}
-              className="shrink-0 rounded-sm border border-[var(--danger)]/35 px-2 py-0.5 text-[12px] font-medium text-[var(--danger)] hover:bg-[var(--danger)] hover:text-white"
+              aria-label={`Kill ${holder.processName} on port ${favorite.port}`}
+              className="h-6 shrink-0 px-2 text-[12px]"
             >
               Kill
-            </button>
+            </Button>
           </div>
         ) : (
-          <p className="flex items-center gap-1.5 px-1 text-[12.5px] text-ink-muted">
+          <p className="flex items-center gap-1.5 text-[12.5px] text-ink-muted">
             <span aria-hidden className="size-1.5 rounded-full bg-[var(--free)]" />
-            free
+            Free
           </p>
         )}
       </div>

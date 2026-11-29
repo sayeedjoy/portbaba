@@ -23,11 +23,11 @@ export function AboutDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="gap-0 rounded-md border-hairline bg-panel p-0 shadow-[var(--shadow-lift)] sm:max-w-[420px]">
+      <DialogContent className="gap-0 rounded-xl border-hairline bg-panel p-0 shadow-[var(--shadow-lift)] sm:max-w-[420px]">
         <div className="flex flex-col items-center px-6 pt-8 pb-6 text-center">
           <img src={appIcon} alt="" className="size-16" draggable={false} />
-          <DialogTitle className="mt-4 font-mono text-[18px] font-semibold">
-            portbaba
+          <DialogTitle className="mt-4 text-[18px] font-semibold tracking-[-0.02em]">
+            Port Baba
           </DialogTitle>
           {version && (
             <p className="mt-1 font-mono text-[12.5px] text-ink-muted">v{version}</p>
@@ -74,7 +74,7 @@ export function AboutDialog() {
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="h-8 rounded-sm px-3 text-[13px] font-medium text-ink-soft hover:bg-raised hover:text-ink"
+            className="h-8 rounded-md px-3 text-[13px] font-medium text-ink-soft transition-colors hover:bg-raised hover:text-ink"
           >
             Close
           </button>
