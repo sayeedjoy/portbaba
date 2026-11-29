@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Port Baba</title>
+  <path fill="#d91f26" d="M98.5 70.5 L157.5 70.5 L157.5 92.5 L187.5 92.5 L187.5 185.5 L68.5 185.5 L68.5 92.5 L98.5 92.5 Z"/>
+  <path fill="#171717" fill-rule="evenodd" d="M64 32 H192 A32 32 0 0 1 224 64 V192 A32 32 0 0 1 192 224 H64 A32 32 0 0 1 32 192 V64 A32 32 0 0 1 64 32 Z M100 72 L156 72 L156 94 L186 94 L186 184 L70 184 L70 94 L100 94 Z"/>
+</svg>

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/portbaba.png" width="112" alt="Port Baba logo" />
+  <img src="brand/app-icon.png" width="112" alt="Port Baba logo: an ethernet socket with a red opening" />
 </p>
 
 <h1 align="center">Port Baba</h1>
@@ -219,6 +219,15 @@ bash .github/scripts/bump-version.sh <version>
 ```
 
 The updater checks the `latest.json` artifact attached to the newest GitHub release.
+
+## Brand
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/lockup-reversed.svg" />
+  <img src="brand/lockup.svg" height="48" alt="Port Baba" />
+</picture>
+
+The logo is an ethernet socket with its opening filled red: a port, killed. Logo files, the app icon sources, colours and usage rules live in [`brand/`](brand/README.md). The app icons in `src-tauri/icons` are generated from them; edit `brand/build.py` rather than the SVGs.
 
 ## Contributing
 

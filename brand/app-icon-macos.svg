@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<title>Port Baba</title>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a2c"/><stop offset="1" stop-color="#0b0b0c"/></linearGradient><linearGradient id="glyph" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dcdce1"/></linearGradient><linearGradient id="red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5c5c"/><stop offset="1" stop-color="#d91f26"/></linearGradient><linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+<path fill="url(#bg)" d="M284.33 100 H739.67 A184.33 184.33 0 0 1 924 284.33 V739.67 A184.33 184.33 0 0 1 739.67 924 H284.33 A184.33 184.33 0 0 1 100 739.67 V284.33 A184.33 184.33 0 0 1 284.33 100 Z"/>
+<path fill="url(#red)" d="M440.79 373.19 L583.21 373.19 L583.21 426.3 L655.64 426.3 L655.64 650.81 L368.36 650.81 L368.36 426.3 L440.79 426.3 Z"/>
+<path fill="url(#glyph)" fill-rule="evenodd" d="M357.5 280.25 H666.5 A77.25 77.25 0 0 1 743.75 357.5 V666.5 A77.25 77.25 0 0 1 666.5 743.75 H357.5 A77.25 77.25 0 0 1 280.25 666.5 V357.5 A77.25 77.25 0 0 1 357.5 280.25 Z M444.41 376.81 L579.59 376.81 L579.59 429.92 L652.02 429.92 L652.02 647.19 L371.98 647.19 L371.98 429.92 L444.41 429.92 Z"/>
+<path fill="none" stroke="url(#rim)" stroke-width="9.66" d="M284.33 104.83 H739.67 A179.5 179.5 0 0 1 919.17 284.33 V739.67 A179.5 179.5 0 0 1 739.67 919.17 H284.33 A179.5 179.5 0 0 1 104.83 739.67 V284.33 A179.5 179.5 0 0 1 284.33 104.83 Z"/>
+</svg>
