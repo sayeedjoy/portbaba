@@ -356,6 +356,111 @@ fn force_kill_respects_the_safety_switch() {
     );
 }
 
+/// Set in the environment of the helper process spawned below.
+const KILL_HELPER_ENV: &str = "PORTBABA_KILL_HELPER";
+
+/// Not a real test: the body of a helper process. It holds a port, has no
+/// window (so Windows has nothing to post WM_CLOSE to) and on Unix ignores
+/// SIGTERM, which is how a stubborn dev server behaves when asked nicely.
+#[test]
+#[ignore = "helper process for the kill tests; spawned by them, never run directly"]
+fn kill_helper_holds_a_port_and_ignores_shutdown_requests() {
+    use std::io::Write;
+
+    if std::env::var_os(KILL_HELPER_ENV).is_none() {
+        return;
+    }
+    #[cfg(unix)]
+    // SAFETY: installing SIG_IGN for SIGTERM has no preconditions.
+    unsafe {
+        libc::signal(libc::SIGTERM, libc::SIG_IGN);
+    }
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    println!("PORT={}", listener.local_addr().unwrap().port());
+    std::io::stdout().flush().unwrap();
+    std::thread::sleep(std::time::Duration::from_secs(30));
+}
+
+/// Spawns the helper above and returns its pid and port once it is listening.
+fn spawn_kill_helper() -> (u32, u16) {
+    use std::io::{BufRead, BufReader};
+    use std::process::{Command, Stdio};
+
+    let mut child = Command::new(std::env::current_exe().unwrap())
+        .args([
+            "kill_helper_holds_a_port_and_ignores_shutdown_requests",
+            "--exact",
+            "--ignored",
+            "--nocapture",
+            "--test-threads=1",
+        ])
+        .env(KILL_HELPER_ENV, "1")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("spawn helper");
+    let pid = child.id();
+    let stdout = child.stdout.take().unwrap();
+    let port = BufReader::new(stdout)
+        .lines()
+        .map_while(|line| line.ok())
+        // libtest prints "test <name> ... " on the same line first.
+        .find_map(|line| {
+            line.split_once("PORT=")
+                .map(|(_, p)| p.trim().parse::<u16>().unwrap())
+        })
+        .expect("helper should report its port");
+    // Reap it as soon as it dies; an unreaped Unix child stays a zombie that
+    // `kill(pid, 0)` still reports as alive.
+    std::thread::spawn(move || child.wait());
+    (pid, port)
+}
+
+#[test]
+fn kill_frees_a_port_whose_owner_ignores_a_graceful_request() {
+    let app = harness();
+    let (pid, port) = spawn_kill_helper();
+
+    let results = app.ok("kill_port", json!({ "port": port }));
+    let result = &results.as_array().unwrap()[0];
+    assert_eq!(result["pid"], pid);
+    assert_eq!(result["success"], true, "got: {result}");
+    assert_eq!(result["outcome"], "terminated");
+    // It took force, and the result says so rather than pretending otherwise.
+    assert_eq!(result["forced"], true);
+
+    let status = app.ok("check_port", json!({ "port": port }));
+    assert_eq!(status["available"], true, "port {port} is still held");
+}
+
+#[test]
+fn kill_does_not_escalate_when_force_kill_is_off() {
+    let app = harness();
+    let mut settings = app.ok("get_settings", json!({}));
+    settings["allowForceKill"] = json!(false);
+    app.ok("save_settings", json!({ "settings": settings }));
+    let (pid, port) = spawn_kill_helper();
+
+    let results = app.ok("kill_port", json!({ "port": port }));
+    let result = &results.as_array().unwrap()[0];
+    assert_eq!(result["success"], false, "got: {result}");
+    assert_eq!(result["forced"], false);
+    let message = result["message"].as_str().unwrap();
+    assert!(message.contains("Settings → Safety"), "got: {result}");
+    assert!(!message.contains("  "), "stray whitespace in: {message}");
+
+    // Clean up with the platform's own tools, outside the app.
+    #[cfg(unix)]
+    // SAFETY: `pid` is the helper we spawned a moment ago.
+    unsafe {
+        libc::kill(pid as libc::pid_t, libc::SIGKILL);
+    }
+    #[cfg(windows)]
+    let _ = std::process::Command::new("taskkill")
+        .args(["/F", "/PID", &pid.to_string()])
+        .output();
+}
+
 #[test]
 fn a_protected_process_is_refused_rather_than_signalled() {
     let app = harness();

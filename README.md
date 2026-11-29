@@ -40,7 +40,7 @@ Everything runs on your machine. Port Baba does not need an account, does not se
 | --- | --- |
 | Instant port lookup | Check a port while you type and see its process, PID, protocol, and state. |
 | Project detection | Turn a generic `node` process into useful context such as “Vite in my-dashboard.” |
-| One-click cleanup | Ask for a graceful shutdown first, with force kill available when enabled. |
+| One-click cleanup | Ask for a graceful shutdown first, and stop the process by force if it ignores the request (when force kill is enabled). |
 | Complete port view | Browse TCP and optional UDP sockets, filter by process or port, and scan ranges such as `3000-3100`. |
 | Process view | Group every open port by the process that owns it and stop related ports together. |
 | Favourites and presets | Keep common development ports visible and act on them from the app or tray. |
@@ -51,7 +51,7 @@ Everything runs on your machine. Port Baba does not need an account, does not se
 
 - Confirmation is enabled before termination.
 - Known operating-system processes are protected.
-- Graceful termination is attempted before force kill.
+- Graceful termination is attempted before force kill. On Windows, processes without a window (most dev servers) have no graceful channel, so Kill stops them directly.
 - Invalid ports and PIDs are rejected by the Rust backend.
 - Permission errors are reported clearly; the app never escalates privileges for you.
 

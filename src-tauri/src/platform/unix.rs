@@ -19,7 +19,9 @@ pub fn is_alive(pid: u32) -> bool {
     // anything, so EPERM still means "alive, just not ours".
     match send(pid, 0) {
         SignalOutcome::Delivered | SignalOutcome::PermissionDenied => true,
-        SignalOutcome::NoSuchProcess | SignalOutcome::Failed => false,
+        SignalOutcome::NoSuchProcess | SignalOutcome::NoGracefulPath | SignalOutcome::Failed => {
+            false
+        }
     }
 }
 

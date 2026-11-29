@@ -47,9 +47,9 @@ pub struct RawSocket {
 /// How a termination request should be delivered.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Termination {
-    /// Ask the process to shut down cleanly (SIGTERM / `taskkill`).
+    /// Ask the process to shut down cleanly (SIGTERM / WM_CLOSE).
     Graceful,
-    /// Stop it immediately (SIGKILL / `taskkill /F`).
+    /// Stop it immediately (SIGKILL / `TerminateProcess`).
     Forced,
 }
 
@@ -60,6 +60,10 @@ pub enum SignalOutcome {
     Delivered,
     PermissionDenied,
     NoSuchProcess,
+    /// There is no way to ask this process to stop, only to stop it. On
+    /// Windows that is any process without a window (node, python, java …),
+    /// which is most of what holds a dev port. Never returned for `Forced`.
+    NoGracefulPath,
     Failed,
 }
 

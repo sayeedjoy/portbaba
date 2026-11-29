@@ -26,6 +26,15 @@ sysinfo = { version = "0.39", default-features = false, features = ["system", "u
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
+[target.'cfg(windows)'.dependencies]
+# Already in the tree through tokio/mio; used for WM_CLOSE and TerminateProcess
+# so termination reads Win32 error codes instead of localised taskkill output.
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_System_Threading",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-autostart = "2.5.1"
 tauri-plugin-global-shortcut = "2"

@@ -273,90 +273,159 @@ fn terminate(store: &Store, pid: u32, port: Option<u16>, force: bool) -> Result<
         return Ok(result);
     }
 
-    let platform = provider();
-    let mode = if force {
-        Termination::Forced
-    } else {
-        Termination::Graceful
+    let name = process.name.as_str();
+    let freed = |what: &str| match port {
+        Some(p) => format!("{name} (PID {pid}) {what}. Port {p} is now available."),
+        None => format!("{name} (PID {pid}) {what}."),
+    };
+    let result = |success, outcome, forced, message| KillResult {
+        success,
+        pid,
+        port,
+        process_name: Some(process.name.clone()),
+        message,
+        outcome,
+        forced,
     };
 
-    let outcome = platform.terminate(pid, mode);
-    let result = match outcome {
-        SignalOutcome::PermissionDenied => KillResult {
-            success: false,
-            pid,
-            port,
-            process_name: Some(process.name.clone()),
-            message: permission_message(&process, port),
-            outcome: KillOutcome::PermissionDenied,
-            forced: force,
-        },
-        SignalOutcome::NoSuchProcess => KillResult {
-            success: true,
-            pid,
-            port,
-            process_name: Some(process.name.clone()),
-            message: port
-                .map(|p| format!("The process had already stopped. Port {p} is now available."))
-                .unwrap_or_else(|| "The process had already stopped.".to_string()),
-            outcome: KillOutcome::Vanished,
-            forced: force,
-        },
-        SignalOutcome::Failed => KillResult {
-            success: false,
-            pid,
-            port,
-            process_name: Some(process.name.clone()),
-            message: format!("Unable to terminate {} (PID {pid}).", process.name),
-            outcome: KillOutcome::Failed,
-            forced: force,
-        },
-        SignalOutcome::Delivered => {
-            let deadline = if force { FORCED_WAIT } else { GRACEFUL_WAIT };
-            if wait_for_exit(pid, deadline) {
-                KillResult {
-                    success: true,
-                    pid,
-                    port,
-                    process_name: Some(process.name.clone()),
-                    message: match port {
-                        Some(p) => format!(
-                            "{} (PID {pid}) terminated. Port {p} is now available.",
-                            process.name
-                        ),
-                        None => format!("{} (PID {pid}) terminated successfully.", process.name),
-                    },
-                    outcome: KillOutcome::Terminated,
-                    forced: force,
-                }
+    let result = match deliver(pid, force, settings.allow_force_kill) {
+        Delivery::Exited { escalated: false } => {
+            let what = if force {
+                "was force-stopped"
             } else {
-                // The signal landed but the process is ignoring it — say so
-                // plainly and point at the escalation the user has (§11).
-                KillResult {
-                    success: false,
-                    pid,
-                    port,
-                    process_name: Some(process.name.clone()),
-                    message: if force {
-                        format!(
-                            "{} (PID {pid}) did not stop. It may be stuck in an uninterruptible state.",
-                            process.name
-                        )
-                    } else {
-                        format!(
-                            "{} (PID {pid}) ignored the shutdown request. Try Force Kill.",
-                            process.name
-                        )
-                    },
-                    outcome: KillOutcome::Failed,
-                    forced: force,
-                }
-            }
+                "terminated"
+            };
+            result(true, KillOutcome::Terminated, force, freed(what))
         }
+        // Kill means "free the port": when asking did not work, it takes force
+        // and says so, rather than leaving the user to find the second button.
+        Delivery::Exited { escalated: true } => result(
+            true,
+            KillOutcome::Terminated,
+            true,
+            freed("did not respond to the shutdown request, so it was force-stopped"),
+        ),
+        Delivery::Denied => result(
+            false,
+            KillOutcome::PermissionDenied,
+            force,
+            permission_message(&process, port),
+        ),
+        Delivery::Gone => result(
+            true,
+            KillOutcome::Vanished,
+            force,
+            port.map(|p| format!("The process had already stopped. Port {p} is now available."))
+                .unwrap_or_else(|| "The process had already stopped.".to_string()),
+        ),
+        Delivery::Failed => result(
+            false,
+            KillOutcome::Failed,
+            force,
+            format!("Unable to terminate {name} (PID {pid})."),
+        ),
+        Delivery::StillRunning { forced: true } => result(
+            false,
+            KillOutcome::Failed,
+            true,
+            format!(
+                "{name} (PID {pid}) did not stop. It may be stuck in an uninterruptible state."
+            ),
+        ),
+        // A window was asked to close and is still open: on Windows that is
+        // usually a prompt waiting on the person, so it is theirs to answer.
+        Delivery::StillRunning { forced: false } if settings.allow_force_kill => result(
+            false,
+            KillOutcome::Failed,
+            false,
+            format!(
+                "{name} (PID {pid}) did not close. It may be waiting on you, for example to \
+                 save changes. Switch to it, or use Force kill."
+            ),
+        ),
+        Delivery::StillRunning { forced: false } => result(
+            false,
+            KillOutcome::Failed,
+            false,
+            format!(
+                "{name} (PID {pid}) ignored the shutdown request. Stopping it takes Force kill, \
+                 which is turned off in Settings → Safety."
+            ),
+        ),
+        Delivery::NoGracefulPath => result(
+            false,
+            KillOutcome::Failed,
+            false,
+            format!(
+                "{name} (PID {pid}) has no window to close, so it can only be stopped by force. \
+                 Force kill is turned off in Settings → Safety."
+            ),
+        ),
     };
 
     record(store, &result);
     Ok(result)
+}
+
+/// What became of the process once we were done signalling it.
+enum Delivery {
+    Exited { escalated: bool },
+    StillRunning { forced: bool },
+    Denied,
+    Gone,
+    Failed,
+    NoGracefulPath,
+}
+
+/// Whether a process that received the graceful request but is still running
+/// after [`GRACEFUL_WAIT`] gets stopped by force.
+///
+/// On Unix the request is SIGTERM, and a server that ignores it is just
+/// stubborn. On Windows it is WM_CLOSE to a visible window, and an app that
+/// stays open is most often showing a "save changes?" prompt; force there
+/// would throw away the person's work, so it is left for them to answer.
+const ESCALATE_IGNORED_REQUEST: bool = !cfg!(windows);
+
+/// Signal `pid` and wait for it to go.
+///
+/// A graceful request comes first. If the process has no way to receive one
+/// (a windowless process on Windows), or on Unix ignores it past
+/// [`GRACEFUL_WAIT`], and force is allowed, it is stopped by force instead (§11).
+fn deliver(pid: u32, force: bool, may_force: bool) -> Delivery {
+    let platform = provider();
+    if force {
+        return forced(pid, false);
+    }
+    match platform.terminate(pid, Termination::Graceful) {
+        SignalOutcome::Delivered if wait_for_exit(pid, GRACEFUL_WAIT) => {
+            Delivery::Exited { escalated: false }
+        }
+        SignalOutcome::Delivered if may_force && ESCALATE_IGNORED_REQUEST => {
+            match forced(pid, true) {
+                // It finished shutting down on its own just as we escalated.
+                Delivery::Gone => Delivery::Exited { escalated: false },
+                other => other,
+            }
+        }
+        SignalOutcome::Delivered => Delivery::StillRunning { forced: false },
+        SignalOutcome::NoGracefulPath if may_force => forced(pid, true),
+        SignalOutcome::NoGracefulPath => Delivery::NoGracefulPath,
+        SignalOutcome::PermissionDenied => Delivery::Denied,
+        SignalOutcome::NoSuchProcess => Delivery::Gone,
+        SignalOutcome::Failed => Delivery::Failed,
+    }
+}
+
+fn forced(pid: u32, escalated: bool) -> Delivery {
+    match provider().terminate(pid, Termination::Forced) {
+        SignalOutcome::Delivered if wait_for_exit(pid, FORCED_WAIT) => {
+            Delivery::Exited { escalated }
+        }
+        SignalOutcome::Delivered => Delivery::StillRunning { forced: true },
+        SignalOutcome::PermissionDenied => Delivery::Denied,
+        SignalOutcome::NoSuchProcess => Delivery::Gone,
+        SignalOutcome::NoGracefulPath | SignalOutcome::Failed => Delivery::Failed,
+    }
 }
 
 /// §49 — never escalate silently; explain what the user needs to do.
