@@ -206,19 +206,21 @@ pnpm tauri build --target universal-apple-darwin --bundles dmg
 
 ## Releases and versioning
 
-The release workflow is intentionally automated:
+Releases are cut by pushing a version tag. Pushing to `main` never releases anything.
 
-1. A non-documentation push to `main` increments the patch version.
-2. The workflow updates `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, and `src-tauri/Cargo.lock`.
-3. It commits and tags the version, builds Windows and universal macOS packages, creates a GitHub release, and marks it as latest.
-
-Do not bump versions manually for a normal change. For an intentional manual bump, use:
+From an up-to-date, clean `main`:
 
 ```bash
-bash .github/scripts/bump-version.sh <version>
+pnpm release 0.2.0
 ```
 
-The updater checks the `latest.json` artifact attached to the newest GitHub release.
+That bumps the version in `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `src-tauri/Cargo.lock`, commits `chore(release): v0.2.0`, tags `v0.2.0` and pushes both. The tag starts the [release workflow](.github/workflows/release.yml), which builds the Windows (NSIS) and universal macOS (DMG) installers, attaches them to a GitHub release and publishes it as latest.
+
+- **The tag sets the version.** If you push a tag by hand (`git tag v0.2.0 && git push origin v0.2.0`), the build is still stamped from the tag. The workflow warns when the committed files disagree.
+- **Pre-releases:** a tag with a suffix, such as `v0.2.0-beta.1`, is published as a pre-release. The in-app updater does not offer it.
+- **Re-running a release:** run the workflow manually from the Actions tab and pass the existing tag.
+
+The updater checks the `latest.json` artifact attached to the newest stable GitHub release.
 
 ## Brand
 

@@ -17,8 +17,12 @@ node -e '
   }
 ' "$VERSION"
 
+# `-i.bak` then delete: the one in-place form both GNU sed (Linux, Windows' Git
+# Bash) and BSD sed (the macOS runner) accept.
 # Scoped to [package] so a dependency's own `version =` is never touched.
-sed -i "/^\[package\]/,/^\[/ s/^version = \".*\"/version = \"$VERSION\"/" src-tauri/Cargo.toml
+sed -i.bak "/^\[package\]/,/^\[/ s/^version = \".*\"/version = \"$VERSION\"/" src-tauri/Cargo.toml
 
 # The lockfile entry is found by the name on the line before the version.
-sed -i "/^name = \"portbaba\"$/{n;s/^version = \".*\"/version = \"$VERSION\"/;}" src-tauri/Cargo.lock
+sed -i.bak "/^name = \"portbaba\"$/{n;s/^version = \".*\"/version = \"$VERSION\"/;}" src-tauri/Cargo.lock
+
+rm -f src-tauri/Cargo.toml.bak src-tauri/Cargo.lock.bak

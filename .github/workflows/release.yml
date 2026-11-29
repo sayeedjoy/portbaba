@@ -1,40 +1,50 @@
 name: Release
 
+# A release is cut by pushing a version tag, and only by that:
+#
+#   pnpm release 0.2.0          # bumps the version files, commits, tags v0.2.0, pushes
+#   # or by hand:
+#   git tag v0.2.0 && git push origin v0.2.0
+#
+# The version comes from the tag. A tag with a suffix (v0.2.0-beta.1) is
+# published as a pre-release, which the in-app updater does not offer.
 on:
   push:
-    branches:
-      - main
-    paths-ignore:
-      - "**.md"
-      - "docs/**"
-      - ".github/ISSUE_TEMPLATE/**"
+    tags:
+      - "v*.*.*"
 
+  # Re-run the release for a tag that already exists (e.g. after a flaky build).
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to release, e.g. v0.2.0"
+        required: true
 
 concurrency:
-  group: release
+  group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  version:
-    name: Bump, tag, draft
+  prepare:
+    name: Prepare release
     runs-on: ubuntu-latest
 
     permissions:
       contents: write
 
     outputs:
-      version: ${{ steps.bump.outputs.version }}
-      tag: ${{ steps.bump.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
       release_id: ${{ steps.draft.outputs.release_id }}
 
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          ref: ${{ inputs.tag || github.ref }}
 
       # createUpdaterArtifacts is enabled in tauri.conf.json. Without the
       # matching private key Tauri can build an installer, but fails when it
@@ -54,64 +64,57 @@ jobs:
             exit 1
           fi
 
-      - name: Work out next version
-        id: bump
+      - name: Read the version from the tag
+        id: meta
         shell: bash
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          NEXT=$(node -p "
-            const [major, minor, patch] =
-              require('./package.json').version.split('.');
+          if [[ ! "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag '$TAG' is not a version tag. Use vMAJOR.MINOR.PATCH, e.g. v0.2.0 or v0.2.0-beta.1."
+            exit 1
+          fi
+          VERSION="${TAG#v}"
+          PRERELEASE=false
+          [[ -n "${BASH_REMATCH[2]}" ]] && PRERELEASE=true
 
-            [major, minor, Number(patch) + 1].join('.')
-          ")
+          {
+            echo "version=$VERSION"
+            echo "tag=$TAG"
+            echo "prerelease=$PRERELEASE"
+          } >> "$GITHUB_OUTPUT"
 
-          echo "version=$NEXT" >> "$GITHUB_OUTPUT"
-          echo "tag=v$NEXT" >> "$GITHUB_OUTPUT"
-
-          bash .github/scripts/bump-version.sh "$NEXT"
-
-      - name: Commit and tag
-        shell: bash
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email \
-            "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git commit -am \
-            "chore(release): ${{ steps.bump.outputs.tag }} [skip ci]"
-
-          git tag -a \
-            "${{ steps.bump.outputs.tag }}" \
-            -m "${{ steps.bump.outputs.tag }}"
-
-          git push origin HEAD:main
-          git push origin "${{ steps.bump.outputs.tag }}"
+          # The build is stamped from the tag either way; this only flags a
+          # repository that has drifted from what was shipped.
+          COMMITTED=$(node -p "require('./package.json').version")
+          if [[ "$COMMITTED" != "$VERSION" ]]; then
+            echo "::warning::package.json is at $COMMITTED but the tag is $TAG. The release is built as $VERSION; use 'pnpm release <version>' next time so the repository matches."
+          fi
 
       - name: Create draft release
         id: draft
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ steps.bump.outputs.tag }}
-
-        shell: bash
+          TAG: ${{ steps.meta.outputs.tag }}
+          PRERELEASE: ${{ steps.meta.outputs.prerelease }}
         run: |
-          gh release create "$TAG" \
-            --draft \
-            --generate-notes \
-            --title "PortBaba $TAG"
+          # A re-run finds the release it created last time instead of failing.
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            FLAGS=(--draft --generate-notes --verify-tag --title "PortBaba $TAG")
+            [[ "$PRERELEASE" == "true" ]] && FLAGS+=(--prerelease)
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" "${FLAGS[@]}"
+          fi
 
           echo "release_id=$(
-            gh api \
-              "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" \
-              --jq .id
+            gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .id
           )" >> "$GITHUB_OUTPUT"
-
 
   build:
     name: ${{ matrix.name }}
 
     needs:
-      - version
+      - prepare
 
     strategy:
       fail-fast: false
@@ -134,7 +137,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.version.outputs.tag }}
+          ref: ${{ needs.prepare.outputs.tag }}
+
+      # The tag is the source of truth for the shipped version, so the
+      # installer, the About dialog and the updater all agree with it.
+      - name: Stamp version from tag
+        shell: bash
+        run: bash .github/scripts/bump-version.sh "${{ needs.prepare.outputs.version }}"
 
       - uses: pnpm/action-setup@v6
         with:
@@ -169,18 +178,18 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
         with:
-          releaseId: ${{ needs.version.outputs.release_id }}
-          tagName: ${{ needs.version.outputs.tag }}
+          releaseId: ${{ needs.prepare.outputs.release_id }}
+          tagName: ${{ needs.prepare.outputs.tag }}
           releaseDraft: true
+          prerelease: ${{ needs.prepare.outputs.prerelease == 'true' }}
           retryAttempts: 0
           args: ${{ matrix.args }}
-
 
   publish:
     name: Publish
 
     needs:
-      - version
+      - prepare
       - build
 
     runs-on: ubuntu-latest
@@ -190,12 +199,16 @@ jobs:
 
     steps:
       - name: Publish release
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
+          TAG: ${{ needs.prepare.outputs.tag }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
         run: |
-          gh release edit \
-            "${{ needs.version.outputs.tag }}" \
-            --repo "$GITHUB_REPOSITORY" \
-            --draft=false \
-            --latest
+          # Only a stable release becomes "latest", which is what the updater's
+          # latest.json endpoint follows.
+          if [[ "$PRERELEASE" == "true" ]]; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+          else
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          fi
